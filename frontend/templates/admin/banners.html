@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Управление баннерами — ОренЕМС{% endblock %}
+
+{% block head %}
+<style>
+.banner-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.banner-section-title {
+    font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 16px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+}
+.banner-section-title .section-count {
+    font-size: 13px; font-weight: 500; color: var(--text-muted);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1px 8px;
+}
+.banners-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 20px; margin-bottom: 36px; }
+.banner-card {
+    background: var(--white); border-radius: var(--radius); border: 1px solid var(--border);
+    box-shadow: var(--shadow); overflow: hidden;
+}
+.banner-card__preview {
+    width: 100%; aspect-ratio: 4 / 1; object-fit: cover; display: block;
+    background: var(--bg);
+}
+.banner-card__preview-placeholder {
+    width: 100%; aspect-ratio: 4 / 1; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text-muted); font-size: 13px;
+}
+.banner-card__body { padding: 14px 16px 12px; }
+.banner-card__link { font-size: 13px; color: var(--primary); word-break: break-all; }
+.banner-card__desc { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.banner-card__meta { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.banner-card__actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.banner-card--inactive { opacity: 0.65; }
+
+.drop-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s; color: var(--text-muted);
+    font-size: 14px;
+}
+.drop-zone:hover, .drop-zone.drag-over { border-color: var(--primary); background: var(--primary-light); }
+.drop-zone__hint { font-size: 12px; margin-top: 6px; color: var(--text-muted); }
+.upload-preview {
+    width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: var(--radius);
+    border: 1px solid var(--border); display: none; margin-top: 10px;
+}
+.section-empty { padding: 24px 0; text-align: center; color: var(--text-muted); font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="page-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+            <h1>Рекламные баннеры</h1>
+            <p>Управление баннерами на главной странице (формат 1200×300 px)</p>
+        </div>
+        <button class="btn btn--primary" id="btn-create">+ Добавить баннер</button>
+    </div>
+
+    <!-- Статистика -->
+    <div class="banner-stats" id="banner-stats">
+        <div class="stat-card">
+            <div class="stat-card__num" id="stat-total">—</div>
+            <div class="stat-card__label">Всего</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__num" id="stat-active">—</div>
+            <div class="stat-card__label">Активных</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__num" id="stat-inactive">—</div>
+            <div class="stat-card__label">Неактивных</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__num" id="stat-clicks">—</div>
+            <div class="stat-card__label">Всего кликов</div>
+        </div>
+    </div>
+
+    <!-- Активные -->
+    <div class="banner-section-title">
+        Активные баннеры
+        <span class="section-count" id="count-active">0</span>
+    </div>
+    <div class="banners-grid" id="grid-active">
+        <div class="section-empty">Загрузка…</div>
+    </div>
+
+    <!-- Неактивные -->
+    <div class="banner-section-title">
+        Неактивные баннеры
+        <span class="section-count" id="count-inactive">0</span>
+    </div>
+    <div class="banners-grid" id="grid-inactive">
+        <div class="section-empty">Загрузка…</div>
+    </div>
+
+</div>
+
+<!-- ══ МОДАЛ: Создать ══ -->
+<div class="modal" id="modal-create">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box">
+        <div class="modal__header">
+            <span class="modal__title">Добавить баннер</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <div class="form-group">
+                <label>Изображение <span class="req">*</span></label>
+                <div class="drop-zone" id="c-drop">
+                    <div>Перетащите файл или <span style="color:var(--primary)">выберите</span></div>
+                    <div class="drop-zone__hint">PNG, JPG, WebP · рекомендуемый размер 1200×300 px</div>
+                    <input type="file" id="c-file" accept="image/*" style="display:none">
+                </div>
+                <img class="upload-preview" id="c-preview" alt="Превью">
+                <span class="field-error" id="c-err-image"></span>
+            </div>
+            <div class="form-group">
+                <label>URL ссылки <span class="req">*</span></label>
+                <input class="form-control" id="c-link_url" type="url" placeholder="https://example.com">
+                <span class="field-error" id="c-err-link_url"></span>
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <input class="form-control" id="c-description" type="text" placeholder="Необязательно">
+            </div>
+            <div class="alert alert--error" id="c-error" style="display:none"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="c-submit">Создать</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ МОДАЛ: Редактировать ══ -->
+<div class="modal" id="modal-edit">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box">
+        <div class="modal__header">
+            <span class="modal__title">Редактировать баннер</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="e-banner_id">
+            <input type="hidden" id="e-current_image">
+            <div class="form-group">
+                <label>Изображение</label>
+                <img class="upload-preview" id="e-current-preview" alt="Текущее" style="display:block; margin-bottom:8px;">
+                <div class="drop-zone" id="e-drop">
+                    <div>Перетащите новый файл или <span style="color:var(--primary)">выберите</span></div>
+                    <div class="drop-zone__hint">Оставьте пустым, чтобы не менять изображение</div>
+                    <input type="file" id="e-file" accept="image/*" style="display:none">
+                </div>
+                <img class="upload-preview" id="e-preview" alt="Превью">
+            </div>
+            <div class="form-group">
+                <label>URL ссылки <span class="req">*</span></label>
+                <input class="form-control" id="e-link_url" type="url">
+                <span class="field-error" id="e-err-link_url"></span>
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <input class="form-control" id="e-description" type="text">
+            </div>
+            <div class="alert alert--error" id="e-error" style="display:none"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="e-submit">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ МОДАЛ: Удалить ══ -->
+<div class="modal" id="modal-delete">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title">Удалить баннер</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="d-banner_id">
+            <p>Баннер и его изображение будут удалены безвозвратно.</p>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--danger" id="d-submit">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_banners.js') }}"></script>
+{% endblock %}

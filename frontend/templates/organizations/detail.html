@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} — ОренЕМС{% endblock %}
+
+{% block head %}
+{% if yandex_key %}
+<script src="https://api-maps.yandex.ru/2.1/?apikey={{ yandex_key }}&lang=ru_RU" type="text/javascript"></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container org-detail">
+
+    <!-- Back -->
+    <a href="{{ url_for(back_route) }}" class="org-detail__back">&larr; Назад</a>
+
+    <!-- Header -->
+    <div class="org-detail-header">
+        {% if org.logo_url %}
+        <img class="org-detail-header__logo" src="{{ org.logo_url }}" alt="{{ org.name }}">
+        {% endif %}
+        <div class="org-detail-header__info">
+            <h1>{{ org.name }}</h1>
+            <p class="org-detail-header__address">📍 {{ org.address }}</p>
+            {% if org.avg_rating %}
+            <div class="org-detail-header__rating">
+                <span class="stars">
+                    {% for i in range(1, 6) %}{{ '★' if i <= org.avg_rating|round|int else '☆' }}{% endfor %}
+                </span>
+                <span>{{ org.avg_rating }} из 5</span>
+                <span style="color:var(--text-muted)">({{ org.review_count }} отзыв{{ 'ов' if org.review_count >= 5 else 'а' if org.review_count >= 2 else '' }})</span>
+            </div>
+            {% else %}
+            <p style="color:var(--text-muted)">Отзывов нет</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Gallery carousel -->
+    {% if org.photo_urls %}
+    <div class="carousel" id="gallery-carousel">
+        <div class="carousel__track" id="carousel-track">
+            {% for url in org.photo_urls %}
+            <img class="carousel__slide" src="{{ url }}" alt="Фото {{ loop.index }}">
+            {% endfor %}
+        </div>
+        {% if org.photo_urls|length > 1 %}
+        <button class="carousel__btn carousel__btn--prev" id="carousel-prev">&#8249;</button>
+        <button class="carousel__btn carousel__btn--next" id="carousel-next">&#8250;</button>
+        <div class="carousel__dots" id="carousel-dots">
+            {% for url in org.photo_urls %}
+            <span class="carousel__dot{% if loop.first %} active{% endif %}" data-idx="{{ loop.index0 }}"></span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Yandex Map -->
+    {% if org.latitude and org.longitude and yandex_key %}
+    <div class="map-container">
+        <div id="ymap" style="height:350px;width:100%;"></div>
+    </div>
+    {% endif %}
+
+    <!-- Two-column layout -->
+    <div class="org-detail-grid">
+
+        <!-- Left: Schedule + Description -->
+        <div>
+            {% if org.working_hours %}
+            <section class="org-detail-section">
+                <h2>Режим работы</h2>
+                <table class="schedule-table">
+                    <tbody>
+                    {% set day_labels = {'mon':'Понедельник','tue':'Вторник','wed':'Среда','thu':'Четверг','fri':'Пятница','sat':'Суббота','sun':'Воскресенье'} %}
+                    {% for key, label in day_labels.items() %}
+                    {% set day = org.working_hours.get(key, {}) %}
+                    <tr>
+                        <td><strong>{{ label }}</strong></td>
+                        <td>
+                            {% if day.get('closed') %}
+                            <span class="badge" style="color:var(--danger)">Выходной</span>
+                            {% else %}
+                            {{ day.get('open', '—') }} — {{ day.get('close', '—') }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+            {% endif %}
+
+            {% if org.additional_data.get('description') %}
+            <section class="org-detail-section">
+                <h2>Об учреждении</h2>
+                <p style="line-height:1.7;white-space:pre-wrap">{{ org.additional_data.description }}</p>
+            </section>
+            {% endif %}
+        </div>
+
+        <!-- Right: Services -->
+        <div>
+            {% if org.org_type != 'pharmacy' and org.services %}
+            <section class="org-detail-section">
+                <h2>Бесплатные услуги</h2>
+                <div class="services-list">
+                    {% for svc in org.services %}
+                    <div class="service-item">
+                        <span>{{ svc.name }}</span>
+                        {% if svc.description %}
+                        <small style="color:var(--text-muted)">{{ svc.description }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if org.org_type != 'pharmacy' and org.additional_data.get('paid_services') %}
+            <section class="org-detail-section">
+                <h2>Платные услуги</h2>
+                <div class="services-list">
+                    {% for svc in org.additional_data.paid_services %}
+                    <div class="service-item">
+                        <span>{{ svc.name }}</span>
+                        <span class="service-price">{{ svc.price }} {{ svc.currency or '₽' }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Employees -->
+    {% if org.get('employees') %}
+    {# Employees are loaded via JS on detail page #}
+    {% endif %}
+    <section class="org-detail-section" id="employees-section" style="display:none">
+        <h2>Специалисты</h2>
+        <div class="employee-public-grid" id="employees-public-grid"></div>
+    </section>
+
+    <!-- Reviews -->
+    <section class="org-detail-section" id="reviews-section">
+        <h2>Отзывы</h2>
+        <div id="reviews-public"></div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.ORG_DATA    = {{ org | tojson }};
+    window.ORG_API     = '{{ org_service_url }}';
+    window.YANDEX_KEY  = '{{ yandex_key }}';
+</script>
+<script src="{{ url_for('static', filename='js/organizations_detail.js') }}"></script>
+{% endblock %}

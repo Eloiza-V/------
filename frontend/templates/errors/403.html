@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — ЕМС{% endblock %}
+
+{% block content %}
+<!--
+    TODO: Этот шаблон используется для страниц с недостаточными правами.
+    Подключить через abort(403) в роутах или через errorhandler в app/__init__.py:
+
+    @app.errorhandler(403)
+    def forbidden(e):
+        return render_template("errors/403.html"), 403
+
+    Также можно явно вызывать в роутах:
+    if session.user.role != 'admin':
+        return render_template("errors/403.html"), 403
+-->
+<div class="container" style="text-align:center; padding-top:80px">
+    <div style="font-size:64px; color:var(--border)">403</div>
+    <h1 style="margin-top:16px">Доступ запрещён</h1>
+    <p style="color:var(--text-muted); margin-top:8px">
+        У вас недостаточно прав для просмотра этой страницы.
+    </p>
+    <a href="{{ url_for('main.index') }}" class="btn btn--primary" style="margin-top:24px">
+        На главную
+    </a>
+</div>
+{% endblock %}

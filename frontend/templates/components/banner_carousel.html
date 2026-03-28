@@ -1,0 +1,127 @@
+{# ================================================================
+   Карусель баннеров — карточка со скруглёнными углами.
+   Не отображается если активных баннеров нет.
+   Использование: {% include 'components/banner_carousel.html' %}
+================================================================ #}
+<style>
+#bc-card {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    margin-bottom: 28px;
+    background: #000;
+    line-height: 0;
+}
+#bc-track {
+    display: flex;
+    transition: transform 0.5s ease;
+}
+#bc-track a {
+    flex: 0 0 100%;
+    display: block;
+    line-height: 0;
+}
+#bc-track img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+#bc-dots {
+    position: absolute;
+    bottom: 10px;
+    left: 0; right: 0;
+    text-align: center;
+    line-height: 1;
+}
+.bc-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: 0.45;
+    margin: 0 3px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.bc-label {
+    position: absolute;
+    top: 10px; right: 12px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.7);
+    background: rgba(0,0,0,0.35);
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+</style>
+
+<div id="bc-card" style="display:none">
+    <div id="bc-track"></div>
+    <div id="bc-dots"></div>
+    <span class="bc-label">Реклама</span>
+</div>
+
+<script>
+(function () {
+    const AD = 'http://localhost:5006';
+    var banners = [], cur = 0, timer = null;
+
+    function slide(i) {
+        cur = i;
+        document.getElementById('bc-track').style.transform = 'translateX(-' + (i * 100) + '%)';
+        document.querySelectorAll('.bc-dot').forEach(function (d, idx) {
+            d.style.opacity = idx === i ? '1' : '0.45';
+        });
+    }
+
+    function startTimer() {
+        clearInterval(timer);
+        timer = setInterval(function () { slide((cur + 1) % banners.length); }, 5000);
+    }
+
+    async function init() {
+        try {
+            const r = await fetch(AD + '/api/banners/');
+            if (!r.ok) return;
+            const d = await r.json();
+            banners = (d.banners || []).filter(function (b) { return b.is_active; });
+            if (!banners.length) return;
+
+            var track = document.getElementById('bc-track');
+            track.innerHTML = banners.map(function (b) {
+                return '<a href="' + (b.link_url || '#') + '" target="_blank" rel="noopener" data-id="' + b.id + '">' +
+                       '<img src="' + b.image_url + '" alt="Реклама"></a>';
+            }).join('');
+
+            track.querySelectorAll('a').forEach(function (a) {
+                a.addEventListener('click', function () {
+                    var id = a.dataset.id;
+                    if (id) fetch(AD + '/api/banners/' + id + '/click', { method: 'POST' }).catch(function () {});
+                });
+            });
+
+            if (banners.length > 1) {
+                var dots = document.getElementById('bc-dots');
+                dots.innerHTML = banners.map(function (_, i) {
+                    return '<span class="bc-dot" data-i="' + i + '"></span>';
+                }).join('');
+                dots.querySelectorAll('.bc-dot').forEach(function (dot) {
+                    dot.addEventListener('click', function () {
+                        slide(parseInt(dot.dataset.i));
+                        startTimer();
+                    });
+                });
+                startTimer();
+            }
+
+            document.getElementById('bc-card').style.display = '';
+            slide(0);
+        } catch (_) {}
+    }
+
+    init();
+})();
+</script>

@@ -1,0 +1,216 @@
+name: medical_reference
+
+services:
+
+  # ============================================================
+  # Инфраструктура
+  # ============================================================
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: medical_postgres
+    environment:
+      POSTGRES_DB: medical_reference
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medical_reference"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: medical_minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Сервисы
+  # ============================================================
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: medical_frontend
+    ports:
+      - "8080:8080"
+    env_file:
+      - frontend/.env
+    depends_on:
+      - identity-service
+    restart: unless-stopped
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: identity-service/Dockerfile
+    container_name: medical_identity
+    ports:
+      - "5001:5001"
+    env_file:
+      - identity-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  drug-service:
+    build:
+      context: .
+      dockerfile: drug-service/Dockerfile
+    container_name: medical_drug
+    ports:
+      - "5002:5002"
+    env_file:
+      - drug-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  organization-service:
+    build:
+      context: .
+      dockerfile: organization-service/Dockerfile
+    container_name: medical_organization
+    ports:
+      - "5003:5003"
+    env_file:
+      - organization-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  userspace-service:
+    build:
+      context: .
+      dockerfile: userspace-service/Dockerfile
+    container_name: medical_userspace
+    ports:
+      - "5004:5004"
+    env_file:
+      - userspace-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  blog_service:
+    build:
+      context: .
+      dockerfile: blog_service/Dockerfile
+    container_name: medical_blog
+    ports:
+      - "5005:5005"
+    env_file:
+      - blog_service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ad_service:
+    build:
+      context: .
+      dockerfile: ad_service/Dockerfile
+    container_name: medical_ad
+    ports:
+      - "5006:5006"
+    env_file:
+      - ad_service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      miniodb-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  miniodb-service:
+    build:
+      context: .
+      dockerfile: miniodb-service/Dockerfile
+    container_name: medical_miniodb
+    ports:
+      - "5007:5007"
+    env_file:
+      - miniodb-service/.env
+    depends_on:
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5007/health')"]
+      interval: 10s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+    restart: unless-stopped
+
+  llm-service:
+    build:
+      context: .
+      dockerfile: llm-service/Dockerfile
+    container_name: medical_llm
+    ports:
+      - "5008:5008"
+    env_file:
+      - llm-service/.env
+    restart: unless-stopped
+
+  price-service:
+    build:
+      context: .
+      dockerfile: price-service/Dockerfile
+    container_name: medical_price
+    env_file:
+      - price-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgresdb-service:
+    build:
+      context: .
+      dockerfile: postgresdb-service/Dockerfile
+    container_name: medical_migrations
+    env_file:
+      - postgresdb-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: no
+
+volumes:
+  postgres_data:
+    driver: local
+  minio_data:
+    driver: local

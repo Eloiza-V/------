@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Восстановление пароля — ОренЕМС{% endblock %}
+
+{% block content %}
+<div class="container--narrow">
+    <div class="card">
+        <div class="card__title">Восстановление пароля</div>
+
+        {% if error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %}
+
+        <p style="font-size:14px; color:var(--text-muted); margin-bottom:20px">
+            Введите email, указанный при регистрации. Мы пришлём код для смены пароля.
+        </p>
+
+        <form method="post" action="{{ url_for('auth.forgot') }}">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" class="form-control"
+                       placeholder="example@mail.ru" required autofocus autocomplete="email">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width:100%">
+                Отправить код
+            </button>
+        </form>
+
+        <p style="text-align:center; margin-top:16px; font-size:14px; color:var(--text-muted)">
+            Вспомнили пароль? <a href="{{ url_for('auth.login') }}">Войти</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

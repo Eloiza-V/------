@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Управление учётными записями — ОренЕМС{% endblock %}
+
+{% block head %}{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- Шапка страницы -->
+    <div class="page-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+            <h1>Управление учётными записями</h1>
+            <p>Менеджеры, партнёры и медицинский персонал</p>
+        </div>
+        <button class="btn btn--primary" id="btn-create">+ Создать учётную запись</button>
+    </div>
+
+    <!-- Статистика -->
+    <div class="stats-grid" id="stats-grid">
+        <div class="stat-card" id="stat-manager">
+            <div class="stat-card__num">—</div>
+            <div class="stat-card__label">Менеджеры</div>
+            <div class="stat-card__sub" id="stat-manager-sub"></div>
+        </div>
+        <div class="stat-card" id="stat-partner">
+            <div class="stat-card__num">—</div>
+            <div class="stat-card__label">Партнёры</div>
+            <div class="stat-card__sub" id="stat-partner-sub"></div>
+        </div>
+        <div class="stat-card" id="stat-medical_staff">
+            <div class="stat-card__num">—</div>
+            <div class="stat-card__label">Медперсонал</div>
+            <div class="stat-card__sub" id="stat-medical_staff-sub"></div>
+        </div>
+    </div>
+
+    <!-- Панель фильтров -->
+    <div class="filter-bar">
+        <div class="role-tabs">
+            <button class="role-tab active" data-role="">Все</button>
+            <button class="role-tab" data-role="manager">Менеджеры</button>
+            <button class="role-tab" data-role="partner">Партнёры</button>
+            <button class="role-tab" data-role="medical_staff">Медперсонал</button>
+        </div>
+        <input class="form-control filter-search" id="search-input" type="text" placeholder="Поиск по имени, email, телефону…">
+        <select class="form-control filter-select" id="active-filter">
+            <option value="">Все статусы</option>
+            <option value="true">Активные</option>
+            <option value="false">Неактивные</option>
+        </select>
+    </div>
+
+    <!-- Таблица -->
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ФИО</th>
+                    <th>Email</th>
+                    <th>Телефон</th>
+                    <th>Роль</th>
+                    <th>Статус</th>
+                    <th>Создан</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="users-tbody">
+                <tr><td colspan="7" class="table-empty">Загрузка…</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- ══════════════════════════ МОДАЛЫ ══════════════════════════ -->
+
+<!-- Создать -->
+<div class="modal" id="modal-create">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box">
+        <div class="modal__header">
+            <span class="modal__title">Создать учётную запись</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Фамилия <span class="req">*</span></label>
+                    <input class="form-control" id="c-last_name" type="text">
+                    <span class="field-error" id="c-err-last_name"></span>
+                </div>
+                <div class="form-group">
+                    <label>Имя <span class="req">*</span></label>
+                    <input class="form-control" id="c-first_name" type="text">
+                    <span class="field-error" id="c-err-first_name"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Отчество</label>
+                <input class="form-control" id="c-patronymic" type="text">
+            </div>
+            <div class="form-group">
+                <label>Email <span class="req">*</span></label>
+                <input class="form-control" id="c-email" type="email">
+                <span class="field-error" id="c-err-email"></span>
+            </div>
+            <div class="form-group">
+                <label>Телефон</label>
+                <input class="form-control" id="c-phone" type="text" placeholder="+7 (___) ___-__-__">
+            </div>
+            <div class="form-group">
+                <label>Роль <span class="req">*</span></label>
+                <select class="form-control" id="c-role">
+                    <option value="">— выберите —</option>
+                    <option value="manager">Менеджер</option>
+                    <option value="partner">Партнёр</option>
+                    <option value="medical_staff">Медперсонал</option>
+                </select>
+                <span class="field-error" id="c-err-role"></span>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Пароль <span class="req">*</span></label>
+                    <input class="form-control" id="c-password" type="password">
+                    <span class="field-error" id="c-err-password"></span>
+                </div>
+                <div class="form-group">
+                    <label>Повтор пароля <span class="req">*</span></label>
+                    <input class="form-control" id="c-password2" type="password">
+                    <span class="field-error" id="c-err-password2"></span>
+                </div>
+            </div>
+            <div class="alert alert--error" id="c-error" style="display:none"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="c-submit">Создать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Редактировать профиль -->
+<div class="modal" id="modal-edit">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box">
+        <div class="modal__header">
+            <span class="modal__title">Редактировать профиль</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="e-user_id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Фамилия <span class="req">*</span></label>
+                    <input class="form-control" id="e-last_name" type="text">
+                    <span class="field-error" id="e-err-last_name"></span>
+                </div>
+                <div class="form-group">
+                    <label>Имя <span class="req">*</span></label>
+                    <input class="form-control" id="e-first_name" type="text">
+                    <span class="field-error" id="e-err-first_name"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Отчество</label>
+                <input class="form-control" id="e-patronymic" type="text">
+            </div>
+            <div class="form-group">
+                <label>Email <span class="req">*</span></label>
+                <input class="form-control" id="e-email" type="email">
+                <span class="field-error" id="e-err-email"></span>
+            </div>
+            <div class="form-group">
+                <label>Телефон</label>
+                <input class="form-control" id="e-phone" type="text" placeholder="+7 (___) ___-__-__">
+            </div>
+            <div class="alert alert--error" id="e-error" style="display:none"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="e-submit">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Смена пароля -->
+<div class="modal" id="modal-password">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title">Сменить пароль</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="p-user_id">
+            <div class="form-group">
+                <label>Новый пароль <span class="req">*</span></label>
+                <input class="form-control" id="p-password" type="password">
+                <span class="field-error" id="p-err-password"></span>
+            </div>
+            <div class="form-group">
+                <label>Повтор пароля <span class="req">*</span></label>
+                <input class="form-control" id="p-password2" type="password">
+                <span class="field-error" id="p-err-password2"></span>
+            </div>
+            <div class="alert alert--error" id="p-error" style="display:none"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="p-submit">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Права доступа -->
+<div class="modal" id="modal-permissions">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--lg">
+        <div class="modal__header">
+            <span class="modal__title">Права доступа</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body" id="perm-body">
+            <div class="table-empty">Загрузка…</div>
+        </div>
+        <div class="modal__footer">
+            <input type="hidden" id="perm-user_id">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="perm-submit">Сохранить права</button>
+        </div>
+    </div>
+</div>
+
+<!-- Организации (партнёр) -->
+<div class="modal" id="modal-organizations">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--lg">
+        <div class="modal__header">
+            <span class="modal__title">Доступные организации</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="org-user_id">
+            <input class="form-control org-search" id="org-search" type="text" placeholder="Поиск организации…">
+            <div id="org-list" style="margin-top:12px; max-height:360px; overflow-y:auto;">
+                <div class="table-empty">Загрузка…</div>
+            </div>
+            <div class="alert alert--error" id="org-error" style="display:none; margin-top:12px;"></div>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--primary" id="org-submit">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Удалить -->
+<div class="modal" id="modal-delete">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title">Удалить учётную запись</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="d-user_id">
+            <p>Вы собираетесь удалить учётную запись <strong id="d-user_name"></strong>. Это действие необратимо.</p>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--danger" id="d-submit">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast-контейнер -->
+<div id="toast-container"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_accounts.js') }}"></script>
+{% endblock %}

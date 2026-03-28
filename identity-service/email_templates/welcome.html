@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добро пожаловать</title>
+    <style>
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            background-color: #f9fafb;
+            border-radius: 8px;
+            padding: 30px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #0891b2;
+            margin: 0;
+        }
+        .feature-box {
+            background-color: white;
+            border-left: 4px solid #059669;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            color: #6b7280;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Добро пожаловать!</h1>
+        </div>
+
+        <p>Здравствуйте, {{ user_name }}!</p>
+
+        <p>Благодарим за регистрацию в <strong>Единой Медицинской Справочной</strong>. Теперь вам доступны следующие возможности:</p>
+
+        <div class="feature-box">
+            <strong>Поиск препаратов</strong><br>
+            Сравнивайте цены на лекарства в аптеках вашего города
+        </div>
+
+        <div class="feature-box">
+            <strong>Корзины подборок</strong><br>
+            Создавайте списки нужных препаратов для удобной покупки
+        </div>
+
+        <div class="feature-box">
+            <strong>Медицинские организации</strong><br>
+            Информация о клиниках, аптеках и медучреждениях
+        </div>
+
+        <div class="feature-box">
+            <strong>Избранное и отзывы</strong><br>
+            Сохраняйте интересующие вас позиции и делитесь мнением
+        </div>
+
+        <p style="margin-top: 30px; text-align: center; color: #059669; font-weight: 500;">
+            Желаем вам крепкого здоровья!
+        </p>
+
+        <div class="footer">
+            <p><strong>Единая Медицинская Справочная</strong></p>
+            <p>ООО "Антариус" | <a href="https://orenems.ru" style="color: #0891b2;">orenems.ru</a></p>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 10px;">
+                Это автоматическое письмо. Пожалуйста, не отвечайте на него.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

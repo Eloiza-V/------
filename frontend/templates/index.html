@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Главная — Единая Медицинская Справочная{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    {% include 'components/banner_carousel.html' %}
+
+    {% if not session.user %}
+    <div class="hero">
+        <h1>Единая Медицинская Справочная</h1>
+        <p>Сравнивайте цены на препараты, находите аптеки и медицинские организации рядом с вами.</p>
+        <div class="hero__actions">
+            <a href="{{ url_for('auth.register') }}" class="btn btn--primary">Зарегистрироваться</a>
+            <a href="#" class="btn btn--outline">Найти препарат</a>
+        </div>
+    </div>
+    {% else %}
+    <div class="page-header">
+        <h1>Добро пожаловать, {{ session.user.first_name }}!</h1>
+        <p>Что хотите сделать сегодня?</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

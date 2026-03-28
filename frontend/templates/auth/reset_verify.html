@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Код подтверждения — ОренЕМС{% endblock %}
+
+{% block content %}
+<div class="container--narrow">
+    <div class="card">
+        <div class="card__title">Введите код</div>
+
+        {% if error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %}
+
+        <div class="alert alert--info">
+            Если <strong>{{ email }}</strong> зарегистрирован, код уже отправлен. Действителен 10 минут.
+        </div>
+
+        <form method="post" action="{{ url_for('auth.reset_verify', email=email) }}">
+            <input type="hidden" name="email" value="{{ email }}">
+            <div class="form-group">
+                <label for="code">Код из письма</label>
+                <input type="text" id="code" name="code" class="form-control"
+                       placeholder="000000" maxlength="6" required autofocus
+                       style="letter-spacing:6px; font-size:22px; text-align:center"
+                       inputmode="numeric" autocomplete="one-time-code">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width:100%">Продолжить</button>
+        </form>
+
+        <p style="text-align:center; margin-top:14px; font-size:13px; color:var(--text-muted)">
+            Код не пришёл?
+            <a href="{{ url_for('auth.forgot') }}">Запросить снова</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

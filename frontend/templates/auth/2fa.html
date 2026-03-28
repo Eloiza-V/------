@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Двухфакторная аутентификация — ЕМС{% endblock %}
+
+{% block content %}
+<div class="container--narrow">
+    <div class="card">
+        <div class="card__title">Подтверждение входа</div>
+
+        {% if error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %}
+
+        <div class="alert alert--info">
+            Код подтверждения отправлен на <strong>{{ email }}</strong>. Код действителен 5 минут.
+        </div>
+
+        <form method="post">
+            <div class="form-group">
+                <label for="code">Код из письма</label>
+                <input type="text" id="code" name="code" class="form-control"
+                       placeholder="000000" maxlength="6" required autofocus
+                       style="letter-spacing:6px; font-size:22px; text-align:center">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width:100%">Войти</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set page_title = "Управление аптеками" %}
+{% set org_type = "pharmacy" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+{% include "admin/_org_admin.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.ORG_TYPE    = '{{ org_type }}';
+    window.ORG_API     = '{{ org_service_url }}';
+    window.MEDIA_API   = '{{ media_service_url }}';
+    window.USER_ROLE   = '{{ role }}';
+    window.USER_ORG_IDS = {{ user_org_ids | tojson }};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-9Y4Hg/FhKfj11/mPkOIPa8cJa6HT9Syu9K0fNxFvZOQkpO8w+XO+IgtDRp4kotqp7gA/0GHWMIfYnsA0mqsDnQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{{ url_for('static', filename='js/admin_organizations.js') }}"></script>
+{% endblock %}

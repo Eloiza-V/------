@@ -1,0 +1,325 @@
+{# Shared admin content — included in pharmacies.html / hospitals.html / medical_centers.html #}
+<div class="container">
+
+<div class="page-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1>{{ page_title }}</h1>
+        <p>Управление учреждениями · тип: {{ org_type }}</p>
+    </div>
+    {% if role in ('admin', 'manager') %}
+    <button class="btn btn--primary" id="btn-create">+ Добавить</button>
+    {% endif %}
+</div>
+
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:24px">
+    <div class="stat-card">
+        <div class="stat-card__num" id="stat-total">—</div>
+        <div class="stat-card__label">Всего</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__num" id="stat-active">—</div>
+        <div class="stat-card__label">Активных</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__num" id="stat-inactive">—</div>
+        <div class="stat-card__label">Неактивных</div>
+    </div>
+</div>
+
+<!-- Toolbar -->
+<div class="filter-bar">
+    <input class="form-control filter-search" id="search"
+           placeholder="Поиск по названию или адресу..." type="search">
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+    <table class="admin-table">
+        <thead>
+        <tr>
+            <th style="width:56px">Лого</th>
+            <th>Название</th>
+            <th>Адрес</th>
+            <th style="width:110px">Рейтинг</th>
+            <th style="width:90px">Активна</th>
+            <th style="width:130px">Действия</th>
+        </tr>
+        </thead>
+        <tbody id="orgs-body">
+        <tr><td colspan="6" class="table-empty">Загрузка...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL: Создать организацию (простая форма)                 -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="modal" id="modal-create">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title">Добавить организацию</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <form id="form-create">
+            <div class="modal__body">
+                <div class="form-group">
+                    <label>Название <span class="req">*</span></label>
+                    <input class="form-control" id="c-name" placeholder="Аптека №1" required>
+                    <span class="field-error" id="c-err-name"></span>
+                </div>
+                <div class="form-group">
+                    <label>Адрес <span class="req">*</span></label>
+                    <input class="form-control" id="c-address"
+                           placeholder="г. Оренбург, ул. Ленина, 1" required>
+                    <span class="field-error" id="c-err-address"></span>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Широта</label>
+                        <input class="form-control" id="c-lat" type="number" step="any" placeholder="51.7687">
+                    </div>
+                    <div class="form-group">
+                        <label>Долгота</label>
+                        <input class="form-control" id="c-lng" type="number" step="any" placeholder="55.0970">
+                    </div>
+                </div>
+                <div class="alert alert--error" id="c-error" style="display:none"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn--outline" data-close>Отмена</button>
+                <button type="submit" class="btn btn--primary">Создать</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL: Управление организацией (вкладки)                   -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="modal" id="modal-manage">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--lg">
+        <div class="modal__header">
+            <span class="modal__title" id="manage-title">Организация</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="manage-tabs">
+            <button class="manage-tab active" data-tab="info">Основное</button>
+            <button class="manage-tab" data-tab="logo">Логотип</button>
+            <button class="manage-tab" data-tab="gallery">Галерея</button>
+            <button class="manage-tab" data-tab="schedule">Расписание</button>
+            <button class="manage-tab" data-tab="services">Услуги</button>
+            <button class="manage-tab" data-tab="employees">Сотрудники</button>
+            <button class="manage-tab" data-tab="reviews">Отзывы</button>
+        </div>
+
+        <div class="modal__body" style="min-height:320px">
+
+            <!-- ── Вкладка: Основное ── -->
+            <div class="tab-pane active" id="tab-info">
+                <form id="form-edit">
+                    <div class="form-group">
+                        <label>Название <span class="req">*</span></label>
+                        <input class="form-control" id="e-name" required>
+                        <span class="field-error" id="e-err-name"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Адрес <span class="req">*</span></label>
+                        <input class="form-control" id="e-address" required>
+                        <span class="field-error" id="e-err-address"></span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Широта</label>
+                            <input class="form-control" id="e-lat" type="number" step="any">
+                        </div>
+                        <div class="form-group">
+                            <label>Долгота</label>
+                            <input class="form-control" id="e-lng" type="number" step="any">
+                        </div>
+                    </div>
+                    <div class="alert alert--error" id="e-error" style="display:none"></div>
+                    <div style="margin-top:16px">
+                        <button type="submit" class="btn btn--primary">Сохранить</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ── Вкладка: Логотип ── -->
+            <div class="tab-pane" id="tab-logo" style="display:none">
+                <div id="logo-current" style="text-align:center;margin-bottom:16px"></div>
+                <div class="drop-zone" id="logo-drop">
+                    <p>Перетащите изображение или
+                        <label class="drop-zone__browse" for="logo-file">выберите файл</label>
+                    </p>
+                    <input type="file" id="logo-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+                </div>
+                <div id="logo-preview" style="display:none;text-align:center;margin-top:12px">
+                    <img id="logo-preview-img" style="max-height:150px;border-radius:var(--radius);" alt="preview">
+                    <button type="button" class="btn btn--primary" id="btn-logo-upload"
+                            style="margin-top:10px;display:block;width:100%">Загрузить</button>
+                </div>
+                <div class="alert alert--error" id="logo-error" style="display:none;margin-top:8px"></div>
+                <div style="margin-top:16px">
+                    <button type="button" class="btn btn--danger btn--sm" id="btn-logo-delete">Удалить логотип</button>
+                </div>
+            </div>
+
+            <!-- ── Вкладка: Галерея ── -->
+            <div class="tab-pane" id="tab-gallery" style="display:none">
+                <div class="gallery-grid" id="gallery-grid"></div>
+                <div class="drop-zone" id="gallery-drop" style="margin-top:16px">
+                    <p>Добавить фото — перетащите или
+                        <label class="drop-zone__browse" for="gallery-file">выберите файл</label>
+                    </p>
+                    <input type="file" id="gallery-file" accept="image/jpeg,image/png,image/webp" style="display:none">
+                </div>
+                <div id="gallery-progress" style="display:none;margin-top:8px;color:var(--text-muted);font-size:13px">Загрузка...</div>
+                <div class="alert alert--error" id="gallery-error" style="display:none;margin-top:8px"></div>
+            </div>
+
+            <!-- ── Вкладка: Расписание ── -->
+            <div class="tab-pane" id="tab-schedule" style="display:none">
+                <table class="schedule-table" style="width:100%">
+                    <thead>
+                    <tr>
+                        <th>День</th>
+                        <th>Выходной</th>
+                        <th>Открытие</th>
+                        <th>Закрытие</th>
+                    </tr>
+                    </thead>
+                    <tbody id="schedule-body"></tbody>
+                </table>
+                <div style="margin-top:16px">
+                    <button type="button" class="btn btn--primary" id="btn-schedule-save">Сохранить расписание</button>
+                </div>
+            </div>
+
+            <!-- ── Вкладка: Услуги и описание ── -->
+            <div class="tab-pane" id="tab-services" style="display:none">
+                <div class="form-group">
+                    <label>Описание учреждения</label>
+                    <textarea class="form-control" id="svc-description" rows="4"
+                              placeholder="Расскажите об учреждении..."></textarea>
+                </div>
+
+                <div class="form-group" id="svc-import-group" style="display:none;">
+                    <label>Импорт услуг из файла (.csv, .xls, .xlsx)</label>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <button type="button" class="btn btn--outline btn--sm" id="btn-services-import">Импортировать</button>
+                        <input type="file" id="svc-file-input" accept=".csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
+                    </div>
+                    <small>Формат: Название услуги + Цена (второй столбец). Если цена отсутствует, услуга будет бесплатной.</small>
+                </div>
+
+                <div id="svc-pharmacy-note" style="display:none;margin-bottom:12px;color:var(--text-muted)">Для аптек услуги не доступны, только описание.</div>
+
+                <div id="svc-services-area">
+                    <h3 style="margin:16px 0 8px;font-size:15px">Бесплатные услуги</h3>
+                    <div id="free-services-list"></div>
+                    <button type="button" class="btn btn--outline btn--sm" id="btn-free-add"
+                            style="margin-top:6px">+ Добавить</button>
+                    <h3 style="margin:16px 0 8px;font-size:15px">Платные услуги</h3>
+                    <div id="paid-services-list"></div>
+                    <button type="button" class="btn btn--outline btn--sm" id="btn-paid-add"
+                            style="margin-top:6px">+ Добавить</button>
+                </div>
+
+                <div class="alert alert--error" id="services-error" style="display:none;margin-top:8px"></div>
+                <div style="margin-top:16px">
+                    <button type="button" class="btn btn--primary" id="btn-services-save">Сохранить</button>
+                </div>
+            </div>
+
+            <!-- ── Вкладка: Сотрудники ── -->
+            <div class="tab-pane" id="tab-employees" style="display:none">
+                <div id="employees-list"></div>
+                <div style="margin-top:12px">
+                    <button type="button" class="btn btn--outline btn--sm" id="btn-emp-add">+ Добавить сотрудника</button>
+                </div>
+            </div>
+
+            <!-- ── Вкладка: Отзывы ── -->
+            <div class="tab-pane" id="tab-reviews" style="display:none">
+                <div id="reviews-summary" style="margin-bottom:16px"></div>
+                <div id="reviews-list"></div>
+            </div>
+
+        </div>{# /modal__body #}
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL: Форма сотрудника                                    -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="modal" id="modal-employee-form">
+    <div class="modal__overlay" id="emp-form-overlay"></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title" id="emp-form-title">Добавить сотрудника</span>
+            <button class="modal__close" id="btn-close-emp-form">✕</button>
+        </div>
+        <form id="form-employee">
+            <div class="modal__body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Фамилия <span class="req">*</span></label>
+                        <input class="form-control" id="ef-last-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Имя <span class="req">*</span></label>
+                        <input class="form-control" id="ef-first-name" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Отчество</label>
+                    <input class="form-control" id="ef-patronymic">
+                </div>
+                <div class="form-group">
+                    <label>Специализация <span class="req">*</span></label>
+                    <input class="form-control" id="ef-specialization" required>
+                </div>
+                <div class="form-group">
+                    <label>Стаж (лет)</label>
+                    <input class="form-control" id="ef-experience" type="number" min="0" max="60">
+                </div>
+                <div class="alert alert--error" id="emp-form-error" style="display:none"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn--outline" id="btn-cancel-emp-form">Отмена</button>
+                <button type="submit" class="btn btn--primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL: Удаление организации                                -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="modal" id="modal-delete">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__box modal__box--sm">
+        <div class="modal__header">
+            <span class="modal__title">Удалить организацию</span>
+            <button class="modal__close" data-close>✕</button>
+        </div>
+        <div class="modal__body">
+            <input type="hidden" id="d-org-id">
+            <p>Вы собираетесь удалить <strong id="d-org-name"></strong>.<br>
+               Все данные, медиафайлы и сотрудники будут удалены безвозвратно.</p>
+        </div>
+        <div class="modal__footer">
+            <button class="btn btn--outline" data-close>Отмена</button>
+            <button class="btn btn--danger" id="d-submit">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+</div>{# /container #}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение email — ОренЕМС{% endblock %}
+
+{% block content %}
+<div class="container--narrow">
+    <div class="card">
+        <div class="card__title">Подтверждение email</div>
+
+        {% if request.args.get('registered') %}
+        <div class="reg-success">
+            <div class="reg-success__icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            </div>
+            <div>
+                <div class="reg-success__title">Аккаунт создан!</div>
+                <div class="reg-success__sub">Осталось подтвердить email — код уже в пути.</div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.args.get('resent') %}
+        <div class="alert alert--success">Новый код отправлен на {{ email }}.</div>
+        {% elif request.args.get('resend_error') %}
+        <div class="alert alert--error">{{ request.args.get('resend_error') }}</div>
+        {% elif error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %}
+
+        <div class="alert alert--info">
+            Код отправлен на <strong>{{ email }}</strong>. Действителен 10 минут.
+        </div>
+
+        <form method="post" action="{{ url_for('auth.verify', email=email) }}">
+            <input type="hidden" name="email" value="{{ email }}">
+            <div class="form-group">
+                <label for="code">Код из письма</label>
+                <input type="text" id="code" name="code" class="form-control"
+                       placeholder="000000" maxlength="6" required autofocus
+                       style="letter-spacing:6px; font-size:22px; text-align:center"
+                       inputmode="numeric" autocomplete="one-time-code">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width:100%">Подтвердить</button>
+        </form>
+
+        <form method="post" action="{{ url_for('auth.resend') }}" style="margin-top:14px; text-align:center">
+            <input type="hidden" name="email" value="{{ email }}">
+            <button type="submit" class="btn btn--outline btn--sm" id="resendBtn">
+                Отправить новый код
+            </button>
+        </form>
+
+        <p style="text-align:center; margin-top:12px; font-size:13px; color:var(--text-muted)">
+            Неверный адрес? <a href="{{ url_for('auth.register') }}">Зарегистрироваться заново</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var btn = document.getElementById('resendBtn');
+    var COOLDOWN = 60;
+
+    // Если только что переслали — запускаем кулдаун сразу
+    {% if request.args.get('resent') %}
+    startCooldown();
+    {% endif %}
+
+    btn.closest('form').addEventListener('submit', function () {
+        startCooldown();
+    });
+
+    function startCooldown() {
+        var left = COOLDOWN;
+        btn.disabled = true;
+        var iv = setInterval(function () {
+            left--;
+            btn.textContent = 'Отправить новый код (' + left + ' с)';
+            if (left <= 0) {
+                clearInterval(iv);
+                btn.disabled = false;
+                btn.textContent = 'Отправить новый код';
+            }
+        }, 1000);
+        btn.textContent = 'Отправить новый код (' + left + ' с)';
+    }
+})();
+</script>
+{% endblock %}

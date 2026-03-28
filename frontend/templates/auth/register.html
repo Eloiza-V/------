@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — ОренЕМС{% endblock %}
+
+{% block content %}
+<div class="container--narrow">
+    <div class="card">
+        <div class="card__title">Создать аккаунт</div>
+
+        {% if error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %}
+
+        {% if success %}
+        <div class="alert alert--success">{{ success }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+
+            <div class="form-group">
+                <label for="last_name">Фамилия</label>
+                <input type="text" id="last_name" name="last_name" class="form-control"
+                       value="{{ request.form.last_name or '' }}" autocomplete="family-name">
+                <span class="field-error" id="err-last_name"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="first_name">Имя</label>
+                <input type="text" id="first_name" name="first_name" class="form-control"
+                       value="{{ request.form.first_name or '' }}" autocomplete="given-name">
+                <span class="field-error" id="err-first_name"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="patronymic">Отчество <span style="color:var(--text-muted)">(необязательно)</span></label>
+                <input type="text" id="patronymic" name="patronymic" class="form-control"
+                       value="{{ request.form.patronymic or '' }}" autocomplete="additional-name">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" class="form-control"
+                       value="{{ request.form.email or '' }}" autocomplete="email">
+                <span class="field-error" id="err-email"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="phone_number">Телефон</label>
+                <input type="tel" id="phone_number" name="phone_number" class="form-control"
+                       value="{{ request.form.phone_number or '' }}"
+                       placeholder="+7 (___) ___-__-__" autocomplete="tel" maxlength="18">
+                <span class="field-error" id="err-phone_number"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" class="form-control"
+                       autocomplete="new-password">
+                <span class="field-error" id="err-password"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password_confirm">Повторите пароль</label>
+                <input type="password" id="password_confirm" name="password_confirm" class="form-control"
+                       autocomplete="new-password">
+                <span class="field-error" id="err-password_confirm"></span>
+            </div>
+
+            <button type="submit" class="btn btn--primary" style="width:100%; margin-top:4px">
+                Зарегистрироваться
+            </button>
+        </form>
+
+        <p style="text-align:center; margin-top:16px; font-size:14px; color:var(--text-muted)">
+            Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var PHONE_RE = /^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/;
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    // ── Маска телефона ──────────────────────────────────────────
+    function formatPhone(digits) {
+        // digits — только цифры без кода страны, макс. 10 символов
+        if (digits.length === 0) return '';
+        var r = '+7 (';
+        r += digits.slice(0, 3);
+        if (digits.length > 3) r += ') ' + digits.slice(3, 6);
+        if (digits.length > 6) r += '-' + digits.slice(6, 8);
+        if (digits.length > 8) r += '-' + digits.slice(8, 10);
+        return r;
+    }
+
+    var phoneInput = document.getElementById('phone_number');
+
+    phoneInput.addEventListener('input', function () {
+        var digits = phoneInput.value.replace(/\D/g, '');
+        // убираем ведущий код страны (7 или 8)
+        if (digits.charAt(0) === '7' || digits.charAt(0) === '8') {
+            digits = digits.slice(1);
+        }
+        digits = digits.slice(0, 10);
+        phoneInput.value = formatPhone(digits);
+    });
+
+    phoneInput.addEventListener('keydown', function (e) {
+        // backspace на "+7 (" сразу очищает поле
+        if (e.key === 'Backspace' && phoneInput.value.length <= 4) {
+            phoneInput.value = '';
+        }
+    });
+
+    // ── Показ / сброс ошибок ────────────────────────────────────
+    function showError(id, msg) {
+        var span  = document.getElementById('err-' + id);
+        var input = document.getElementById(id);
+        if (span)  span.textContent = msg;
+        if (input) {
+            if (msg) input.classList.add('form-control--error');
+            else     input.classList.remove('form-control--error');
+        }
+    }
+
+    // сброс ошибки при редактировании поля
+    ['last_name', 'first_name', 'email', 'phone_number', 'password', 'password_confirm']
+        .forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('input', function () { showError(id, ''); });
+        });
+
+    // живая проверка совпадения паролей
+    document.getElementById('password_confirm').addEventListener('input', function () {
+        var pwd = document.getElementById('password').value;
+        var val = this.value;
+        if (val && val !== pwd) showError('password_confirm', 'Пароли не совпадают');
+        else                    showError('password_confirm', '');
+    });
+
+    // ── Валидация при отправке ──────────────────────────────────
+    document.getElementById('registerForm').addEventListener('submit', function (e) {
+        var ok = true;
+
+        var lastName = document.getElementById('last_name').value.trim();
+        var firstName = document.getElementById('first_name').value.trim();
+        var email    = document.getElementById('email').value.trim();
+        var phone    = document.getElementById('phone_number').value.trim();
+        var password = document.getElementById('password').value;
+        var confirm  = document.getElementById('password_confirm').value;
+
+        // сбрасываем все
+        ['last_name', 'first_name', 'email', 'phone_number', 'password', 'password_confirm']
+            .forEach(function (id) { showError(id, ''); });
+
+        if (!lastName)  { showError('last_name',  'Введите фамилию'); ok = false; }
+        if (!firstName) { showError('first_name', 'Введите имя');     ok = false; }
+
+        if (!email)               { showError('email', 'Введите email');               ok = false; }
+        else if (!EMAIL_RE.test(email)) { showError('email', 'Некорректный формат email'); ok = false; }
+
+        if (!phone) {
+            showError('phone_number', 'Введите номер телефона'); ok = false;
+        } else if (!PHONE_RE.test(phone)) {
+            showError('phone_number', 'Формат: +7 (XXX) XXX-XX-XX'); ok = false;
+        }
+
+        if (!password)             { showError('password', 'Введите пароль');       ok = false; }
+        else if (password.length < 8) { showError('password', 'Минимум 8 символов'); ok = false; }
+
+        if (!confirm) {
+            showError('password_confirm', 'Повторите пароль'); ok = false;
+        } else if (confirm !== password) {
+            showError('password_confirm', 'Пароли не совпадают'); ok = false;
+        }
+
+        if (!ok) e.preventDefault();
+    });
+})();
+</script>
+{% endblock %}

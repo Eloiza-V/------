@@ -1,0 +1,41 @@
+{# ================================================================
+   Одиночный баннер — round-robin, меняется каждые 15 сек.
+   Не отображается если активных баннеров нет.
+
+   Использование: {% include 'components/banner_single.html' %}
+================================================================ #}
+<div id="bs-strip" style="display:none; background:#000; line-height:0;">
+    <a id="bs-link" href="#" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <img id="bs-img" src="" alt="Реклама"
+             style="width:100%; max-height:150px; object-fit:cover; display:block; cursor:pointer;">
+    </a>
+</div>
+<script>
+(function () {
+    const AD = 'http://localhost:5006';
+    let _id = null;
+
+    async function load() {
+        try {
+            const r = await fetch(AD + '/api/banners/next');
+            if (!r.ok) return;
+            const d = await r.json();
+            if (!d.id) {
+                document.getElementById('bs-strip').style.display = 'none';
+                return;
+            }
+            _id = d.id;
+            document.getElementById('bs-img').src      = d.image_url;
+            document.getElementById('bs-link').href     = d.link_url || '#';
+            document.getElementById('bs-strip').style.display = '';
+        } catch (_) {}
+    }
+
+    document.getElementById('bs-link').addEventListener('click', function () {
+        if (_id) fetch(AD + '/api/banners/' + _id + '/click', { method: 'POST' }).catch(function () {});
+    });
+
+    load();
+    setInterval(load, 15000);
+})();
+</script>
